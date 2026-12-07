@@ -3067,7 +3067,8 @@ bool WaitcntBrackets::mergeAsyncMarks(AMDGPU::AsyncStages Stage,
 bool WaitcntBrackets::mergeVaVdst(const WaitcntBrackets &Other) {
   HWEvents OtherEvents = Other.PendingEvents & AllVaVdstEvents;
   bool StrictDom =
-      Other.VaVdstBound > VaVdstBound || !PendingEvents.contains(OtherEvents);
+      (Context->HasOrderedVaVdstPipes && Other.VaVdstBound > VaVdstBound) ||
+      !PendingEvents.contains(OtherEvents);
   VaVdstBound = std::max(VaVdstBound, Other.VaVdstBound);
   PendingEvents |= OtherEvents;
 
