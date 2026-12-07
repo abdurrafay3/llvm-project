@@ -38,9 +38,8 @@ enum InstCounterType {
   ASYNC_CNT,                         // gfx1250.
   TENSOR_CNT,                        // gfx1250.
   NUM_EXTENDED_INST_CNTS,
-  VA_VDST_RD = NUM_EXTENDED_INST_CNTS, // gfx12+ expert mode only.
-  VA_VDST_WR,                          // gfx12+ expert mode only.
-  VM_VSRC,                             // gfx12+ expert mode only.
+  VA_VDST = NUM_EXTENDED_INST_CNTS, // gfx12+ expert mode only.
+  VM_VSRC,                          // gfx12+ expert mode only.
   NUM_EXPERT_INST_CNTS,
   NUM_INST_CNTS = NUM_EXPERT_INST_CNTS
 };
@@ -50,6 +49,7 @@ enum VaVdstPipe {
   VaVdstDPMACC,
   VaVdstTRANS,
   VaVdstXDL,
+  VaVdstGenericOrdered, // All ordered classes on targets without ordered pipes.
   VaVdstUnordered,
   NumVaVdstPipes
 };
@@ -129,17 +129,8 @@ public:
     Cnt[X_CNT] = XCnt;
     Cnt[ASYNC_CNT] = AsyncCnt;
     Cnt[TENSOR_CNT] = TensorCnt;
-    setVaVdst(VaVdst);
+    Cnt[VA_VDST] = VaVdst;
     Cnt[VM_VSRC] = VmVsrc;
-  }
-
-  unsigned getVaVdst() const {
-    return std::min(Cnt[VA_VDST_RD], Cnt[VA_VDST_WR]);
-  }
-
-  void setVaVdst(unsigned Val) {
-    Cnt[VA_VDST_RD] = Val;
-    Cnt[VA_VDST_WR] = Val;
   }
 
   bool hasWait() const {
@@ -165,7 +156,7 @@ public:
   bool hasWaitStoreCnt() const { return Cnt[STORE_CNT] != ~0u; }
 
   bool hasWaitDepctr() const {
-    return getVaVdst() != ~0u || Cnt[VM_VSRC] != ~0u;
+    return Cnt[VA_VDST] != ~0u || Cnt[VM_VSRC] != ~0u;
   }
 
   Waitcnt combined(const Waitcnt &Other) const {
