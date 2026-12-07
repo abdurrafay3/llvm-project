@@ -2,8 +2,8 @@
 ; RUN: llc < %s -filetype=obj | llvm-readobj --codeview - | FileCheck %s
 
 ; Like MSVC, every named namespace is described by an S_UNAMESPACE holding its
-; unqualified name. Imported modules are described by their qualified name, and
-; their include paths are listed in an S_ENVBLOCK.
+; unqualified name. Imported modules are described by their qualified name.
+; Their include paths go in an S_ENVBLOCK.
 ;
 ; C++ source, plus imports of a module `Top` and of its submodule `Top.Sub` as
 ; a Swift or Clang modules frontend would describe them:

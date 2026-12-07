@@ -1053,22 +1053,23 @@ void CodeViewDebug::emitNamespaces() {
     emitNullTerminatedSymbolName(OS, Name);
     endSymbolRecord(RecordEnd);
   }
-  // CodeView has no field for the include path of a module (the directory of
-  // its module map, for example), so describe it as a key/value pair.
+  // CodeView has no field for module include paths.
   emitEnvBlock(IncludePaths);
   endCVSubsection(SymbolsEnd);
 }
 
 void CodeViewDebug::emitEnvBlock(
     ArrayRef<std::pair<std::string, StringRef>> Fields) {
-  // An S_ENVBLOCK is a reserved byte followed by a list of strings ending with
-  // an empty one, so readers stop at the first empty key or value: skip pairs
-  // that have one. A pair whose fields are capped at MaxFieldLength always fits
-  // in a record; start a new record when the next pair would not.
-  constexpr size_t MaxFieldLength = 0x7E00;
-  constexpr size_t MaxPayloadLength = 0xF000;
+  // Readers stop at the first empty string, so skip pairs with one. Split
+  // records before they exceed MaxRecordLength.
+  // Subtract the reserved byte and final empty string (2), and the alignment
+  // padding (3).
+  constexpr size_t MaxPairsLength =
+      MaxRecordLength - sizeof(RecordPrefix) - 2 - 3;
+  // Each field is null terminated.
+  constexpr size_t MaxFieldLength = MaxPairsLength / 2 - 1;
   MCSymbol *RecordEnd = nullptr;
-  size_t PayloadLength = 0;
+  size_t PairsLength = 0;
   auto EndRecord = [&] {
     OS.AddComment("End of fields");
     OS.emitInt8(0);
@@ -1086,17 +1087,17 @@ void CodeViewDebug::emitEnvBlock(
       continue;
     size_t PairLength = std::min(Key.size(), MaxFieldLength) +
                         std::min(Value.size(), MaxFieldLength) + 2;
-    if (RecordEnd && PayloadLength + PairLength > MaxPayloadLength)
+    if (RecordEnd && PairsLength + PairLength > MaxPairsLength)
       EndRecord();
     if (!RecordEnd) {
       RecordEnd = beginSymbolRecord(SymbolKind::S_ENVBLOCK);
       OS.AddComment("Reserved");
       OS.emitInt8(0);
-      PayloadLength = 1;
+      PairsLength = 0;
     }
     EmitField("Key", Key);
     EmitField("Value", Value);
-    PayloadLength += PairLength;
+    PairsLength += PairLength;
   }
   if (RecordEnd)
     EndRecord();
