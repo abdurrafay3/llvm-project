@@ -250,7 +250,7 @@ header:
   profile-version: <uint32>
   binary-name: <string>
   binary-build-id: <string>        # optional
-  profile-flags: [lbr|sample|memevent]
+  profile-flags: [brstack|lbr|sample|memevent]
   profile-origin: <string>         # optional, how profile was obtained
   profile-events: <string>         # optional, event names
   dfs-order: <bool>                # optional, default true
